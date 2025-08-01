@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Loan Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #7c7d7d;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      display: flex;
+      gap: 2rem;
+      max-width: 1000px;
+      width: 90%;
+      align-items: flex-start;
+    }
+
+    .calculator {
+      background: #00675d;
+      padding: 2rem;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+      max-width: 400px;
+      width: 100%;
+      height: 500px;
+      box-sizing: border-box;
+    }
+
+    h2 {
+      margin-bottom: 1.2rem;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    label {
+      display: block;
+      margin-top: 1rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 0.5rem;
+      border: 1px solid #000000;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+
+    button {
+      margin-top: 1.5rem;
+      width: 100%;
+      padding: 12px;
+      background-color: #7c7d7d;
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #2980b9;
+    }
+
+    .result {
+      margin-top: 2rem;
+      background-color: #ecf0f1;
+      padding: 1rem;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    .result p {
+      margin: 0.5rem 0;
+      color: #2c3e50;
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      flex-grow: 1;
+      height: 500px;
+    }
+
+    .chart-container,
+    .disclaimer-box {
+      background: #ffffff;
+      padding: 1rem;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    canvas {
+      width: 100% !important;
+      height: auto !important;
+    }
+
+    .disclaimer-box {
+      font-size: 0.9rem;
+      color: #333;
+    }
+
+    .disclaimer-box a {
+      color: #2980b9;
+      text-decoration: none;
+    }
+
+    .disclaimer-box a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="calculator">
+      <h2>Student Loan Calculator</h2>
+      <label for="loan">Current Total Loan (£):</label>
+      <input type="number" id="loan" placeholder="e.g. 10000" step="0.01">
+
+      <label for="years">Years to Calculate:</label>
+      <input type="number" id="years" placeholder="e.g. 5">
+
+      <button onclick="calculateLoan()">Calculate</button>
+
+      <div class="result" id="result"></div>
+    </div>
+
+    <div class="right-column">
+      <div class="chart-container">
+        <canvas id="loanChart"></canvas>
+      </div>
+      <div class="disclaimer-box">
+        This calculator assumes a <strong>7% annual interest rate</strong> based on current UK student loan policy. This rate is subject to change. For official updates, please visit the <a href="https://www.gov.uk/repaying-your-student-loan" target="_blank">Student Finance website</a>.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let chart = null;
+
+    function calculateLoan() {
+      const loan = parseFloat(document.getElementById('loan').value);
+      const years = parseInt(document.getElementById('years').value);
+      const rate = 0.07;
+      const months = 12;
+
+      if (isNaN(loan) || isNaN(years) || loan <= 0 || years <= 0) {
+        document.getElementById('result').innerHTML = "<p>Please enter valid numbers.</p>";
+        return;
+      }
+
+      const finalLoan = loan * Math.pow(1 + rate / months, months * years);
+      const interest = finalLoan - loan;
+
+      document.getElementById('result').innerHTML =
+        `<p><strong>Total Payment:</strong> £${finalLoan.toFixed(2)}</p>
+         <p><strong>Interest Accumulated:</strong> £${interest.toFixed(2)}</p>`;
+
+      const labels = [];
+      const data = [];
+      for (let y = 0; y <= years; y++) {
+        labels.push(`Year ${y}`);
+        const yearlyAmount = loan * Math.pow(1 + rate / months, months * y);
+        data.push(yearlyAmount.toFixed(2));
+      }
+
+      const chartData = {
+        labels: labels,
+        datasets: [{
+          label: 'Loan Value Over Time (£)',
+          data: data,
+          borderColor: '#00675d',
+          backgroundColor: 'rgba(0, 103, 93, 0.2)',
+          tension: 0.3,
+          fill: true
+        }]
+      };
+
+      const config = {
+        type: 'line',
+        data: chartData,
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              labels: {
+                color: '#2c3e50'
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#2c3e50' }
+            },
+            y: {
+              ticks: { color: '#2c3e50' },
+              beginAtZero: true
+            }
+          }
+        }
+      };
+
+      if (chart) chart.destroy();
+      const ctx = document.getElementById('loanChart').getContext('2d');
+      chart = new Chart(ctx, config);
+    }
+  </script>
+
+</body>
+</html>
+
+
+
